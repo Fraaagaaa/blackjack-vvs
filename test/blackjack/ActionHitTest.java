@@ -13,7 +13,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class ActionHitTest {
 
   @ParameterizedTest
-  @CsvSource({"19,1", "20,1", "22,0"})
+  @CsvSource({"19,1", "20,1", "21,0", "22,0"})
   void continuesOnlyPlayableHand(int score, int size) {
     Hand h = mock(Hand.class);
     when(h.isAllowedHit()).thenReturn(true);
@@ -57,5 +57,12 @@ class ActionHitTest {
     Hand h = mock(Hand.class);
     new ActionHit(mock(IDealer.class), h, 21).execute();
     verify(h).setAllowedSurrender(false);
+  }
+
+  @Test
+  void keepsHitAvailable() {
+    Hand h = mock(Hand.class);
+    new ActionHit(mock(IDealer.class), h, 21).execute();
+    verify(h).setAllowedHit(true);
   }
 }

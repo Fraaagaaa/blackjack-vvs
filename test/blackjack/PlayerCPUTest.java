@@ -2,6 +2,7 @@ package blackjack;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.times;
@@ -9,6 +10,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -48,6 +52,20 @@ class PlayerCPUTest {
       PlayerCPU p = new PlayerCPU(100, 1);
       p.play(d, mock(IBanker.class));
       verify(d, times(2)).dealOneCard(p, Face.UP);
+    }
+  }
+
+  @Test
+  void reportsEachHit() {
+    PrintStream previous = System.out;
+    ByteArrayOutputStream output = new ByteArrayOutputStream();
+    System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
+    try (MockedConstruction<Hand> hands =
+        mockConstruction(Hand.class, (h, c) -> when(h.getOptimalValue()).thenReturn(16, 17))) {
+      new PlayerCPU(100, 1).play(mock(IDealer.class), mock(IBanker.class));
+      assertTrue(output.toString(StandardCharsets.UTF_8).contains("Dealer hits."));
+    } finally {
+      System.setOut(previous);
     }
   }
 

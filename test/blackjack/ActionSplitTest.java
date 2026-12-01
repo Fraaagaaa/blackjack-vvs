@@ -3,6 +3,7 @@ package blackjack;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -69,11 +70,42 @@ class ActionSplitTest {
   }
 
   @Test
+  void enablesOrdinarySplitHandsAndDisablesSurrender() {
+    ready();
+    new ActionSplit(dealer, banker, original, card).execute();
+
+    for (Hand hand : List.of(original, split)) {
+      verify(hand).setAllowedHit(true);
+      verify(hand).setAllowedSplit(true);
+      verify(hand).setAllowedDouble(true);
+      verify(hand).setAllowedSurrender(false);
+    }
+  }
+
+  @Test
   void splitAcesDisableFurtherHits() {
     card = TestFixtures.card(Rank.ACE);
     ready();
     new ActionSplit(dealer, banker, original, card).execute();
     verify(original).setAllowedHit(false);
+  }
+
+  @Test
+  void splitAcesDisableAllFurtherActionsAndDealFinalCards() {
+    card = TestFixtures.card(Rank.ACE);
+    ready();
+    new ActionSplit(dealer, banker, original, card).execute();
+
+    for (Hand hand : List.of(original, split)) {
+      verify(hand).setAllowedHit(true);
+      verify(hand).setAllowedSplit(true);
+      verify(hand).setAllowedDouble(true);
+      verify(hand).setAllowedHit(false);
+      verify(hand).setAllowedSplit(false);
+      verify(hand).setAllowedDouble(false);
+      verify(hand, times(2)).setAllowedSurrender(false);
+      verify(dealer, times(2)).dealOneCard(hand, Face.UP);
+    }
   }
 
   @Test

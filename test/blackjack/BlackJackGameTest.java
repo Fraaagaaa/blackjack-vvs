@@ -1,9 +1,11 @@
 package blackjack;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -21,6 +23,18 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedConstruction;
 
 class BlackJackGameTest {
+
+  String captureOutput(Runnable action) {
+    PrintStream previous = System.out;
+    ByteArrayOutputStream output = new ByteArrayOutputStream();
+    System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
+    try {
+      action.run();
+    } finally {
+      System.setOut(previous);
+    }
+    return output.toString(StandardCharsets.UTF_8);
+  }
 
   @Test
   void zeroFundsEndsWithoutDealing() {
@@ -107,8 +121,8 @@ class BlackJackGameTest {
   void regularRoundSettlesPlayableHand() {
     Hand primary = mock(Hand.class), played = mock(Hand.class), casinoHand = mock(Hand.class);
     when(primary.getOptimalValue()).thenReturn(20);
-    when(played.getValue()).thenReturn(20);
-    when(played.getOptimalValue()).thenReturn(20);
+    when(played.getValue()).thenReturn(21);
+    when(played.getOptimalValue()).thenReturn(21);
     when(casinoHand.getOptimalValue()).thenReturn(18);
     try (MockedConstruction<Dealer> dealers =
             mockConstruction(
@@ -133,9 +147,28 @@ class BlackJackGameTest {
                       .thenReturn(List.of(played));
                   when(player.decideIfQuit()).thenReturn(false);
                 })) {
-      new BlackJackGame().playGame();
+      String output = captureOutput(() -> new BlackJackGame().playGame());
+      Dealer dealer = dealers.constructed().get(0);
+      PlayerCPU cpu = cpus.constructed().get(0);
+      PlayerHuman human = humans.constructed().get(0);
+
+      verify(dealer).shuffle();
+      verify(human).bet(dealer);
+      verify(dealer, times(2)).dealOneCard(human, Face.UP);
+      verify(dealer).dealOneCard(cpu, Face.UP);
+      verify(dealer).dealOneCard(cpu, Face.DOWN);
+      verify(cpu).revealHand();
+      verify(cpu).play(dealer, dealer);
       verify(dealers.constructed().get(0))
           .resolveBet(humans.constructed().get(0), cpus.constructed().get(0), played, Outcome.WIN);
+      verify(cpu).returnAllCards();
+      verify(human).returnAllCards();
+      verify(dealer, times(2)).collectCards(anyCollection());
+      assertTrue(output.contains("Game 1."));
+      assertTrue(output.contains("Player's account: 100."));
+      assertTrue(output.contains("Dealer's hand finally:"));
+      assertTrue(output.contains("VS Dealer's hand:"));
+      assertTrue(output.contains("Thank you for the game."));
     }
   }
 
@@ -250,6 +283,7 @@ class BlackJackGameTest {
                     when(player.getAccountBalance()).thenThrow(new IllegalStateException("test")))) {
       BlackJackGame.main(new String[0]);
       assertTrue(error.toString(StandardCharsets.UTF_8).contains("Game ended unexpectedly."));
+      assertTrue(error.toString(StandardCharsets.UTF_8).contains("IllegalStateException: test"));
     } finally {
       System.setIn(previousInput);
       System.setErr(previousError);

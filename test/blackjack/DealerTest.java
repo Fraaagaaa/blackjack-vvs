@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -70,6 +71,20 @@ class DealerTest {
   }
 
   @Test
+  void evenMoneyWinDoesNotRequestAnExtraCasinoDebit() {
+    Player p = mock(Player.class), c = mock(Player.class);
+    Hand h = mock(Hand.class);
+    Dealer d = new Dealer(21);
+    when(p.forfeitMoney(10)).thenReturn(10);
+    when(c.forfeitMoney(10)).thenReturn(10);
+    d.placeBet(p, h, 10);
+
+    d.resolveBet(p, c, h, Outcome.WIN);
+
+    verify(c, never()).forfeitMoney(0);
+  }
+
+  @Test
   void settlementIsIdempotent() {
     Player p = mock(Player.class), c = mock(Player.class);
     Hand h = mock(Hand.class);
@@ -103,6 +118,7 @@ class DealerTest {
     ICard c = mock(ICard.class);
     new Dealer(21).dealOneCard(p, c, Face.DOWN);
     verify(p).giveOneCard(c);
+    verify(c).setFace(Face.DOWN);
   }
 
   @Test
@@ -166,6 +182,7 @@ class DealerTest {
             })) {
       new Dealer(21).dealOneCard(h, Face.UP);
       verify(h).addElement(card);
+      verify(card).setFace(Face.UP);
     }
   }
 
@@ -184,6 +201,7 @@ class DealerTest {
             })) {
       new Dealer(21).dealOneCard(p, Face.UP);
       verify(h).addElement(card);
+      verify(card).setFace(Face.UP);
     }
   }
 
@@ -193,6 +211,7 @@ class DealerTest {
     try (MockedConstruction<Deck> decks = mockConstruction(Deck.class)) {
       new Dealer(21).dealOneCard(h, Face.UP);
       verifyNoInteractions(h);
+      verify(decks.constructed().get(0), never()).takeOneFromTop();
     }
   }
 
@@ -202,6 +221,7 @@ class DealerTest {
     try (MockedConstruction<Deck> decks = mockConstruction(Deck.class)) {
       new Dealer(21).dealOneCard(p, Face.UP);
       verifyNoInteractions(p);
+      verify(decks.constructed().get(0), never()).takeOneFromTop();
     }
   }
 
