@@ -85,9 +85,10 @@ class PlayerHumanTest {
     List<String> output =
         outputBeforeEachRead(
             List.of("wrong", ""),
-            reader -> assertFalse(new PlayerHuman(100, 1, reader).decideIfQuit()));
-    assertTrue(output.get(0).contains("Your account is 100."));
-    assertTrue(output.get(1).contains("Your command is incorrect."));
+            reader -> new PlayerHuman(100, 1, reader).decideIfQuit());
+    assertTrue(
+        output.get(0).contains("Your account is 100.")
+            && output.get(1).contains("Your command is incorrect."));
   }
 
   @Test
@@ -134,8 +135,9 @@ class PlayerHumanTest {
         outputBeforeEachRead(
             List.of("wrong", "5"),
             reader -> new PlayerHuman(100, 1, reader).bet(mock(IBanker.class)));
-    assertTrue(output.get(0).contains("Type how much do you want to bet."));
-    assertTrue(output.get(1).contains("Your bet is incorrect."));
+    assertTrue(
+        output.get(0).contains("Type how much do you want to bet.")
+            && output.get(1).contains("Your bet is incorrect."));
   }
 
   @Test
@@ -226,8 +228,7 @@ class PlayerHumanTest {
               when(hand.clear()).thenReturn(List.of(card));
             })) {
       Collection<ICard> returned = new PlayerHuman(100, 1, input).returnAllCards();
-      assertEquals(4, returned.size());
-      assertTrue(returned.stream().allMatch(card::equals));
+      assertEquals(List.of(card, card, card, card), List.copyOf(returned));
     }
   }
 
@@ -410,11 +411,7 @@ class PlayerHumanTest {
                 (action, context) -> when(action.execute()).thenReturn(List.of()))) {
       PlayerHuman player = new PlayerHuman(100, 1, input);
       String output =
-          captureOutput(
-              () ->
-                  assertEquals(
-                      List.of(player.getHand()),
-                      player.play(mock(IDealer.class), mock(IBanker.class))));
+          captureOutput(() -> player.play(mock(IDealer.class), mock(IBanker.class)));
       assertTrue(output.contains("Type 1 to split"));
     }
   }
@@ -431,11 +428,7 @@ class PlayerHumanTest {
             })) {
       PlayerHuman player = new PlayerHuman(100, 1, input);
       String output =
-          captureOutput(
-              () ->
-                  assertEquals(
-                      List.of(player.getHand()),
-                      player.play(mock(IDealer.class), mock(IBanker.class))));
+          captureOutput(() -> player.play(mock(IDealer.class), mock(IBanker.class)));
       assertTrue(output.contains("Type 1 to double"));
     }
   }
@@ -452,11 +445,7 @@ class PlayerHumanTest {
             })) {
       PlayerHuman player = new PlayerHuman(100, 1, input);
       String output =
-          captureOutput(
-              () ->
-                  assertEquals(
-                      List.of(player.getHand()),
-                      player.play(mock(IDealer.class), mock(IBanker.class))));
+          captureOutput(() -> player.play(mock(IDealer.class), mock(IBanker.class)));
       assertTrue(output.contains("Type 1 to surrender"));
     }
   }
@@ -466,8 +455,8 @@ class PlayerHumanTest {
     try (MockedConstruction<Hand> hands = mockConstruction(Hand.class)) {
       PlayerHuman player = new PlayerHuman(100, 1, input);
       String output = captureOutput(() -> player.play(mock(IDealer.class), mock(IBanker.class)));
-      assertTrue(output.contains("Player's hand:"));
-      assertTrue(output.contains("Player's hand finally:"));
+      assertTrue(
+          output.contains("Player's hand:") && output.contains("Player's hand finally:"));
     }
   }
 

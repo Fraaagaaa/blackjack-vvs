@@ -164,11 +164,15 @@ class BlackJackGameTest {
       verify(cpu).returnAllCards();
       verify(human).returnAllCards();
       verify(dealer, times(2)).collectCards(anyCollection());
-      assertTrue(output.contains("Game 1."));
-      assertTrue(output.contains("Player's account: 100."));
-      assertTrue(output.contains("Dealer's hand finally:"));
-      assertTrue(output.contains("VS Dealer's hand:"));
-      assertTrue(output.contains("Thank you for the game."));
+      assertTrue(
+          List.of(
+                  "Game 1.",
+                  "Player's account: 100.",
+                  "Dealer's hand finally:",
+                  "VS Dealer's hand:",
+                  "Thank you for the game.")
+              .stream()
+              .allMatch(output::contains));
     }
   }
 
@@ -282,8 +286,10 @@ class BlackJackGameTest {
                 (player, context) ->
                     when(player.getAccountBalance()).thenThrow(new IllegalStateException("test")))) {
       BlackJackGame.main(new String[0]);
-      assertTrue(error.toString(StandardCharsets.UTF_8).contains("Game ended unexpectedly."));
-      assertTrue(error.toString(StandardCharsets.UTF_8).contains("IllegalStateException: test"));
+      String errorText = error.toString(StandardCharsets.UTF_8);
+      assertTrue(
+          errorText.contains("Game ended unexpectedly.")
+              && errorText.contains("IllegalStateException: test"));
     } finally {
       System.setIn(previousInput);
       System.setErr(previousError);
